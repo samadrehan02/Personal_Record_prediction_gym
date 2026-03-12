@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PR-Bot — AI-Powered Personal Record Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #0a0a0a;
+      --offwhite: #f4f1eb;
+      --cream: #ede9e0;
+      --accent: #e8462a;
+      --accent2: #f5a623;
+      --muted: #9a9589;
+      --card: #131310;
+      --border: rgba(255,255,255,0.07);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--offwhite);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.1s ease;
+      mix-blend-mode: difference;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid rgba(232,70,42,0.5);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transition: all 0.2s ease;
+    }
+
+    /* Nav */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 60px;
+      background: linear-gradient(to bottom, rgba(10,10,10,0.95) 0%, transparent 100%);
+      backdrop-filter: blur(0px);
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--offwhite);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--offwhite); }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 0 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 80% 80% at 60% 50%, rgba(232,70,42,0.06) 0%, transparent 65%),
+                  radial-gradient(ellipse 40% 60% at 90% 20%, rgba(245,166,35,0.04) 0%, transparent 60%);
+    }
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+    }
+    .hero-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s ease 0.2s forwards;
+    }
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(3.5rem, 9vw, 8rem);
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      max-width: 900px;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeUp 0.9s ease 0.35s forwards;
+    }
+    .hero-title .line-accent { color: var(--accent); }
+    .hero-sub {
+      max-width: 520px;
+      margin-top: 36px;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: rgba(244,241,235,0.6);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s ease 0.55s forwards;
+    }
+    .hero-cta {
+      display: flex; gap: 16px; align-items: center;
+      margin-top: 48px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s ease 0.7s forwards;
+    }
+    .btn-primary {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 16px 36px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s, transform 0.2s;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    }
+    .btn-primary:hover { background: #d03820; transform: translateY(-2px); }
+    .btn-secondary {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      display: flex; align-items: center; gap: 8px;
+      transition: color 0.2s;
+    }
+    .btn-secondary:hover { color: var(--offwhite); }
+    .btn-secondary::after { content: '→'; font-size: 1rem; }
+
+    /* Ticker */
+    .ticker {
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      background: rgba(255,255,255,0.01);
+    }
+    .ticker-track {
+      display: flex; gap: 0;
+      animation: ticker 25s linear infinite;
+      width: max-content;
+    }
+    .ticker-item {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 40px;
+      white-space: nowrap;
+    }
+    .ticker-item .dot { color: var(--accent); margin-right: 40px; }
+
+    /* Section base */
+    section { padding: 120px 60px; }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin: 0 60px;
+    }
+    .stat-item {
+      background: var(--card);
+      padding: 52px 48px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+    .stat-item::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .stat-item:hover { background: #1a1a16; }
+    .stat-item:hover::before { transform: scaleX(1); }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 3.8rem;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--offwhite);
+    }
+    .stat-num .accent { color: var(--accent); }
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    /* How it works */
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      max-width: 600px;
+      margin-bottom: 80px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .step {
+      background: var(--card);
+      padding: 48px 36px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+    .step:hover { background: #161612; }
+    .step-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 5rem;
+      line-height: 1;
+      color: rgba(255,255,255,0.04);
+      position: absolute;
+      top: 20px; right: 24px;
+      letter-spacing: -0.05em;
+      transition: color 0.3s;
+    }
+    .step:hover .step-num { color: rgba(232,70,42,0.08); }
+    .step-icon {
+      font-size: 1.8rem;
+      margin-bottom: 28px;
+    }
+    .step-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: var(--offwhite);
+    }
+    .step-desc {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: rgba(244,241,235,0.5);
+    }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .feature {
+      background: var(--card);
+      padding: 56px 52px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+    .feature-wide {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+    .feature:hover { background: #161612; }
+    .feature-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(232,70,42,0.1);
+      padding: 4px 10px;
+      display: inline-block;
+      margin-bottom: 24px;
+    }
+    .feature-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+      margin-bottom: 16px;
+      color: var(--offwhite);
+    }
+    .feature-desc {
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: rgba(244,241,235,0.5);
+    }
+
+    /* Fake chart visualization */
+    .chart-visual {
+      height: 180px;
+      position: relative;
+      margin-top: 32px;
+    }
+    .chart-visual svg { width: 100%; height: 100%; }
+    .chart-line {
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      animation: drawLine 2s ease 1s forwards;
+    }
+    .chart-line-pred {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: drawLine 1s ease 2.8s forwards;
+    }
+
+    /* Code block */
+    .code-block {
+      background: #0f0f0c;
+      border: 1px solid var(--border);
+      padding: 32px 36px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.8;
+      color: rgba(244,241,235,0.7);
+      position: relative;
+      overflow: hidden;
+    }
+    .code-block::before {
+      content: '● ● ●';
+      font-size: 0.6rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 20px;
+      letter-spacing: 4px;
+    }
+    .c-green { color: #6bcb8b; }
+    .c-orange { color: var(--accent2); }
+    .c-blue { color: #7eb8f7; }
+    .c-red { color: var(--accent); }
+    .c-muted { color: var(--muted); }
+
+    /* Tech stack */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .tech-item {
+      background: var(--card);
+      padding: 40px 36px;
+      text-align: center;
+      transition: background 0.3s;
+    }
+    .tech-item:hover { background: #161612; }
+    .tech-icon { font-size: 2.2rem; margin-bottom: 16px; }
+    .tech-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--offwhite);
+      margin-bottom: 6px;
+    }
+    .tech-role {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Install */
+    .install-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+    .install-steps { display: flex; flex-direction: column; gap: 20px; }
+    .install-step {
+      display: flex; gap: 20px; align-items: flex-start;
+    }
+    .install-step-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.75rem;
+      color: var(--accent);
+      min-width: 24px;
+      margin-top: 2px;
+    }
+    .install-step-content { flex: 1; }
+    .install-step-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--offwhite);
+      margin-bottom: 6px;
+    }
+    .install-step-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .install-step-line {
+      width: 1px; height: 20px;
+      background: var(--border);
+      margin-left: 11px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .footer-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--offwhite);
+    }
+    .footer-logo span { color: var(--accent); }
+    .footer-copy {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .footer-links { display: flex; gap: 28px; }
+    .footer-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--offwhite); }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes drawLine {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.5); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Hero floating badge */
+    .hero-badge {
+      position: absolute;
+      top: 50%;
+      right: 60px;
+      transform: translateY(-50%);
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.9s forwards;
+    }
+    .badge-inner {
+      width: 200px; height: 200px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      background: var(--card);
+      animation: float 4s ease-in-out infinite;
+      position: relative;
+    }
+    .badge-inner::before {
+      content: '';
+      position: absolute; inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(232,70,42,0.15);
+    }
+    .badge-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 2.4rem;
+      line-height: 1;
+      color: var(--accent);
+    }
+    .badge-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 6px;
+      max-width: 100px;
+    }
+
+    /* Live indicator */
+    .live-dot {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .live-dot::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #4cbb6e;
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      .nav-links { display: none; }
+      .hero { padding: 0 24px; }
+      .hero-badge { display: none; }
+      section { padding: 80px 24px; }
+      .stats { margin: 0 24px; grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .feature-wide { grid-column: span 1; grid-template-columns: 1fr; gap: 40px; }
+      .tech-grid { grid-template-columns: 1fr 1fr; }
+      .install-section { grid-template-columns: 1fr; gap: 48px; padding: 48px 32px; }
+      footer { flex-direction: column; gap: 24px; text-align: center; padding: 40px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Nav -->
+  <nav>
+    <a class="nav-logo" href="#">PR<span>-</span>Bot</a>
+    <ul class="nav-links">
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#stack">Stack</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="https://github.com/samadrehan02/Personal_Record_prediction_gym" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="live-dot">ML-powered · Open source</div>
+    <p class="hero-eyebrow">Personal Record Prediction Engine</p>
+    <h1 class="hero-title">
+      Predict<br />
+      Your Next<br />
+      <span class="line-accent">PR.</span>
+    </h1>
+    <p class="hero-sub">
+      PR-Bot analyzes your workout logs using Gradient Boosting Regression to forecast your next personal record — before you even touch the barbell.
+    </p>
+    <div class="hero-cta">
+      <a href="https://github.com/samadrehan02/Personal_Record_prediction_gym" target="_blank" class="btn-primary">View on GitHub</a>
+      <a href="#how" class="btn-secondary">See how it works</a>
+    </div>
+    <div class="hero-badge">
+      <div class="badge-inner">
+        <div class="badge-num">GBR</div>
+        <div class="badge-label">Gradient Boosting Regressor</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ticker -->
+  <div class="ticker">
+    <div class="ticker-track" id="ticker">
+      <span class="ticker-item"><span class="dot">◆</span> Gradient Boosting Regression</span>
+      <span class="ticker-item"><span class="dot">◆</span> Personal Record Prediction</span>
+      <span class="ticker-item"><span class="dot">◆</span> Workout Analytics</span>
+      <span class="ticker-item"><span class="dot">◆</span> Strength Forecasting</span>
+      <span class="ticker-item"><span class="dot">◆</span> Progress Visualization</span>
+      <span class="ticker-item"><span class="dot">◆</span> Python · scikit-learn</span>
+      <span class="ticker-item"><span class="dot">◆</span> Open Source · MIT License</span>
+      <span class="ticker-item"><span class="dot">◆</span> Gradient Boosting Regression</span>
+      <span class="ticker-item"><span class="dot">◆</span> Personal Record Prediction</span>
+      <span class="ticker-item"><span class="dot">◆</span> Workout Analytics</span>
+      <span class="ticker-item"><span class="dot">◆</span> Strength Forecasting</span>
+      <span class="ticker-item"><span class="dot">◆</span> Progress Visualization</span>
+      <span class="ticker-item"><span class="dot">◆</span> Python · scikit-learn</span>
+      <span class="ticker-item"><span class="dot">◆</span> Open Source · MIT License</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats reveal">
+    <div class="stat-item">
+      <div class="stat-num"><span class="accent">4</span>+</div>
+      <div class="stat-label">Data points needed for prediction</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num"><span class="accent">∞</span></div>
+      <div class="stat-label">Exercises supported simultaneously</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num"><span class="accent">1</span></div>
+      <div class="stat-label">Command to run the entire pipeline</div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <section id="how">
+    <div class="reveal">
+      <p class="section-label">The Process</p>
+      <h2 class="section-title">Four steps to your next personal best</h2>
+    </div>
+    <div class="steps-grid reveal">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-icon">📁</div>
+        <div class="step-title">Load Your Data</div>
+        <div class="step-desc">Drop your CSV workout log into the data folder. Include timestamps, exercise names, and weights lifted.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-icon">🧹</div>
+        <div class="step-title">Extract Maxes</div>
+        <div class="step-desc">PR-Bot groups sessions by day and extracts the maximum weight lifted per exercise — automatically.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-icon">🧠</div>
+        <div class="step-title">Train the Model</div>
+        <div class="step-desc">Gradient Boosting Regression learns your unique improvement curve from your lifting history.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-icon">📈</div>
+        <div class="step-title">Get Your PR</div>
+        <div class="step-desc">Receive your predicted next personal record per exercise, with a clean visualization of your progress.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" style="padding-top:0;">
+    <div class="reveal">
+      <p class="section-label">Capabilities</p>
+      <h2 class="section-title">Everything you need to train smarter</h2>
+    </div>
+    <div class="features-grid reveal">
+      <div class="feature feature-wide">
+        <div>
+          <span class="feature-tag">Core Feature</span>
+          <h3 class="feature-title">Live Prediction Chart</h3>
+          <p class="feature-desc">Each exercise generates a chart with your actual weight progression as a blue line, and your predicted next PR marked in red. See exactly where your training is taking you.</p>
+        </div>
+        <div class="chart-visual">
+          <svg viewBox="0 0 420 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7eb8f7" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#7eb8f7" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- Grid lines -->
+            <line x1="0" y1="170" x2="420" y2="170" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+            <line x1="0" y1="130" x2="420" y2="130" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+            <line x1="0" y1="90" x2="420" y2="90" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+            <line x1="0" y1="50" x2="420" y2="50" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+            <!-- Fill area -->
+            <path d="M 30 160 C 80 155, 100 145, 130 138 C 160 131, 180 122, 220 115 C 260 108, 290 95, 340 85 L 340 170 L 30 170 Z" fill="url(#fillGrad)" class="chart-line" style="stroke:none; stroke-dasharray:none; animation: none; opacity:0; animation: fadeArea 1s ease 1.5s forwards;"/>
+            <!-- Main line -->
+            <path class="chart-line" d="M 30 160 C 80 155, 100 145, 130 138 C 160 131, 180 122, 220 115 C 260 108, 290 95, 340 85" stroke="#7eb8f7" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <!-- Dots on line -->
+            <circle cx="30" cy="160" r="4" fill="#7eb8f7" opacity="0" style="animation: fadeUp 0.3s ease 2.2s forwards"/>
+            <circle cx="130" cy="138" r="4" fill="#7eb8f7" opacity="0" style="animation: fadeUp 0.3s ease 2.4s forwards"/>
+            <circle cx="220" cy="115" r="4" fill="#7eb8f7" opacity="0" style="animation: fadeUp 0.3s ease 2.6s forwards"/>
+            <circle cx="340" cy="85" r="4" fill="#7eb8f7" opacity="0" style="animation: fadeUp 0.3s ease 2.8s forwards"/>
+            <!-- Prediction dashed line -->
+            <path class="chart-line-pred" d="M 340 85 L 390 65" stroke="#e8462a" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+            <!-- Prediction cross -->
+            <g opacity="0" style="animation: fadeUp 0.4s ease 3.5s forwards">
+              <line x1="385" y1="58" x2="395" y2="72" stroke="#e8462a" stroke-width="2.5"/>
+              <line x1="395" y1="58" x2="385" y2="72" stroke="#e8462a" stroke-width="2.5"/>
+            </g>
+            <!-- Labels -->
+            <text x="355" y="55" font-family="DM Mono" font-size="9" fill="#e8462a" opacity="0" style="animation: fadeUp 0.4s ease 3.8s forwards">Next PR</text>
+            <text x="22" y="175" font-family="DM Mono" font-size="8" fill="rgba(244,241,235,0.3)">Session 1</text>
+            <text x="315" y="175" font-family="DM Mono" font-size="8" fill="rgba(244,241,235,0.3)">Session N</text>
+          </svg>
+        </div>
+      </div>
+      <div class="feature">
+        <span class="feature-tag">Intelligence</span>
+        <h3 class="feature-title">Non-linear Pattern Learning</h3>
+        <p class="feature-desc">GBR handles the messy, non-linear reality of strength progression — plateaus, deload weeks, and breakthrough sessions are all accounted for.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-tag">Multi-exercise</span>
+        <h3 class="feature-title">All Lifts Simultaneously</h3>
+        <p class="feature-desc">Bench Press, Squat, Deadlift, OHP — PR-Bot predicts your next record for every exercise in your log at once, no configuration needed.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-tag">Simple Input</span>
+        <h3 class="feature-title">CSV-First Design</h3>
+        <p class="feature-desc">No complex setup. Just export your workout data as CSV with timestamps, exercise names, and weights. PR-Bot handles everything else.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-tag">Roadmap</span>
+        <h3 class="feature-title">What's Coming Next</h3>
+        <p class="feature-desc">Multi-feature models with RPE & reps. Real-time tracker API integration. Streamlit dashboard. PR alerts via Discord or email.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tech stack -->
+  <section id="stack" style="padding-top:0;">
+    <div class="reveal">
+      <p class="section-label">Technology</p>
+      <h2 class="section-title">Built on proven foundations</h2>
+    </div>
+    <div class="tech-grid reveal">
+      <div class="tech-item">
+        <div class="tech-icon">🐍</div>
+        <div class="tech-name">Python</div>
+        <div class="tech-role">Core Language</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">🔬</div>
+        <div class="tech-name">scikit-learn</div>
+        <div class="tech-role">ML Engine</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">🐼</div>
+        <div class="tech-name">pandas</div>
+        <div class="tech-role">Data Wrangling</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-icon">📊</div>
+        <div class="tech-name">matplotlib</div>
+        <div class="tech-role">Visualization</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="install" style="padding-top:0;">
+    <div class="reveal">
+      <p class="section-label">Get Started</p>
+      <h2 class="section-title">Up and running in minutes</h2>
+    </div>
+    <div class="install-section reveal">
+      <div class="install-steps">
+        <div class="install-step">
+          <div class="install-step-num">01</div>
+          <div class="install-step-content">
+            <div class="install-step-title">Clone the repository</div>
+            <div class="install-step-desc">Download the project to your local machine from GitHub.</div>
+          </div>
+        </div>
+        <div class="install-step-line"></div>
+        <div class="install-step">
+          <div class="install-step-num">02</div>
+          <div class="install-step-content">
+            <div class="install-step-title">Install dependencies</div>
+            <div class="install-step-desc">Run pip install -r requirements.txt to get pandas, scikit-learn, and matplotlib.</div>
+          </div>
+        </div>
+        <div class="install-step-line"></div>
+        <div class="install-step">
+          <div class="install-step-num">03</div>
+          <div class="install-step-content">
+            <div class="install-step-title">Add your workout data</div>
+            <div class="install-step-desc">Place your workout_data.csv in the data/ folder. Requires start_time, exercise_title, and weight_kg columns.</div>
+          </div>
+        </div>
+        <div class="install-step-line"></div>
+        <div class="install-step">
+          <div class="install-step-num">04</div>
+          <div class="install-step-content">
+            <div class="install-step-title">Run PR-Bot</div>
+            <div class="install-step-desc">Execute python src/pr_bot.py and watch your predictions appear.</div>
+          </div>
+        </div>
+      </div>
+      <div class="code-block">
+        <span class="c-green"># Clone the repo</span><br/>
+        git clone https://github.com/samadrehan02/<br/>
+        &nbsp;&nbsp;Personal_Record_prediction_gym.git<br/>
+        cd PR-Bot<br/><br/>
+        <span class="c-green"># Create virtual environment</span><br/>
+        python <span class="c-orange">-m</span> venv venv<br/>
+        source venv/bin/activate<br/><br/>
+        <span class="c-green"># Install dependencies</span><br/>
+        pip install <span class="c-orange">-r</span> requirements.txt<br/><br/>
+        <span class="c-green"># Run the predictor</span><br/>
+        python src/<span class="c-blue">pr_bot.py</span><br/><br/>
+        <span class="c-muted"># Output:</span><br/>
+        <span class="c-red">→</span> Predicted next PR for Bench Press: <span class="c-orange">87.4 kg</span><br/>
+        <span class="c-red">→</span> Predicted next PR for Squat: <span class="c-orange">120.0 kg</span><br/>
+        <span class="c-red">→</span> Generating charts...
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-logo">PR<span>-</span>Bot</div>
+    <div class="footer-copy">© 2025 Samad Rehan · MIT License</div>
+    <div class="footer-links">
+      <a href="https://github.com/samadrehan02/Personal_Record_prediction_gym" target="_blank">GitHub</a>
+      <a href="https://github.com/samadrehan02/Personal_Record_prediction_gym/blob/main/README.md" target="_blank">Docs</a>
+      <a href="https://github.com/samadrehan02/Personal_Record_prediction_gym/issues" target="_blank">Issues</a>
+    </div>
+  </footer>
+
+  <style>
+    @keyframes fadeArea {
+      to { opacity: 1; }
+    }
+  </style>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx - 5 + 'px';
+      cursor.style.top = my - 5 + 'px';
+    });
+    function animRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx - 18 + 'px';
+      ring.style.top = ry - 18 + 'px';
+      requestAnimationFrame(animRing);
+    }
+    animRing();
+    document.querySelectorAll('a, button').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.transform = 'scale(2.5)';
+        ring.style.transform = 'scale(1.4)';
+        ring.style.borderColor = 'rgba(232,70,42,0.8)';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.transform = 'scale(1)';
+        ring.style.transform = 'scale(1)';
+        ring.style.borderColor = 'rgba(232,70,42,0.5)';
+      });
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 80);
+        }
+      });
+    }, { threshold: 0.1 });
+    reveals.forEach(el => observer.observe(el));
+
+    // Counter animation
+    function animateCounter(el, target, suffix = '') {
+      let start = 0;
+      const dur = 1800;
+      const t0 = performance.now();
+      function frame(t) {
+        const p = Math.min((t - t0) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(ease * target) + suffix;
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+  </script>
+</body>
+</html>
